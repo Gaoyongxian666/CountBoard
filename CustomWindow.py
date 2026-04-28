@@ -185,8 +185,7 @@ class CustomWindow():
         x_adjust = self.abs_x + offset_x
         y_adjust = self.abs_y + offset_y
 
-        geo_str = "%dx%d+%d+%d" % (self.width, self.height,
-                                   x_adjust, y_adjust)
+        geo_str = "+%d+%d" % (x_adjust, y_adjust)
         self.root.geometry(geo_str)
 
     def _on_tap(self, event):
@@ -201,16 +200,19 @@ class CustomWindow():
         offset_x = event.x_root - self.root_x
         offset_y = event.y_root - self.root_y
 
+        current_width = self.root.winfo_width()
+        current_height = self.root.winfo_height()
+
         if self._auto_margin:
-            if self.width + self.abs_x + offset_x > self.work_width:
-                x_adjust = self.work_width - self.width - self.offset
+            if current_width + self.abs_x + offset_x > self.work_width:
+                x_adjust = self.work_width - current_width - self.offset
             elif self.abs_x + offset_x < 0:
                 x_adjust = 0 + self.offset
             else:
                 x_adjust = self.abs_x + offset_x
 
-            if self.height + self.abs_y + offset_y > self.work_heigh:
-                y_adjust = self.work_heigh - self.height - self.offset
+            if current_height + self.abs_y + offset_y > self.work_heigh:
+                y_adjust = self.work_heigh - current_height - self.offset
             elif self.abs_y + offset_y < 0:
                 y_adjust = 0 + self.offset
             else:
@@ -219,15 +221,14 @@ class CustomWindow():
             y_adjust = self.abs_y + offset_y
             x_adjust = self.abs_x + offset_x
 
-        geo_str = "%dx%d+%d+%d" % (self.width, self.height, x_adjust, y_adjust)
-
         try:
             mysetting_dict = kwargs["mysetting_dict"]
-            mysetting_dict["tile_geometry"] = [(self.width, self.height, x_adjust, y_adjust)]
+            mysetting_dict["tile_geometry"] = [(current_width, current_height, x_adjust, y_adjust)]
             print("写入数据库成功")
 
         except:
             print("写入数据库失败")
             print(traceback.format_exc())
 
+        geo_str = "+%d+%d" % (x_adjust, y_adjust)
         self.root.geometry(geo_str)

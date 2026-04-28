@@ -12,6 +12,7 @@ import os
 import time
 import win32api
 import win32con
+import sys
 from apscheduler.schedulers.background import BackgroundScheduler
 from pywin10 import TaskBarIcon
 from sqlitedict import SqliteDict
@@ -374,7 +375,7 @@ class MainWindow(CustomWindow):
         mysetting_dict.clear()
 
         mysetting_dict['tile_theme_name'] = ["Acrylic"]
-        mysetting_dict['tile_geometry'] = [(300, 84, 20, 20)]
+        mysetting_dict['tile_geometry'] = [(320, 100, 20, 20)]
         mysetting_dict['tile_top'] = [1]
         mysetting_dict['taskbar_icon'] = [1]
 
@@ -388,11 +389,11 @@ class MainWindow(CustomWindow):
 
         mysetting_dict['auto_run'] = [0]
 
-        mysetting_dict['task_geometry'] = [(276, 60, 12, 12)]
+        mysetting_dict['task_geometry'] = [(300, 75, 10, 8)]
         mysetting_dict['task_radius'] = [0]
-        mysetting_dict['time_scale'] = [8]
-        mysetting_dict['title_scale'] = [14]
-        mysetting_dict['count_scale'] = [20]
+        mysetting_dict['time_scale'] = [10]
+        mysetting_dict['title_scale'] = [12]
+        mysetting_dict['count_scale'] = [18]
         mysetting_dict['tasks_border'] = [0]
         mysetting_dict['windows_border'] = [1]
 
