@@ -12,6 +12,7 @@ import os
 import time
 import win32api
 import win32con
+import sys
 from apscheduler.schedulers.background import BackgroundScheduler
 from pywin10 import TaskBarIcon
 from sqlitedict import SqliteDict

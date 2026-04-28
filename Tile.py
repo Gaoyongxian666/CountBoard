@@ -398,7 +398,7 @@ class Tasks:
         # 实际上是可以直接 lambda： button.bind("<Button-1>", lambda e: handler(e, a=1, b=2, c=3))
         return lambda event, fun=fun, kwds=kwds: fun(event, **kwds)
 
-    def __add_task(self, value):
+    def __add_task(self, value, task_index=0, total_tasks=1):
         """添加每一项任务"""
         self.task_main_text = value[0]
         self.task_time_text = value[1]
@@ -408,50 +408,95 @@ class Tasks:
         else:
             self.task_countdown_text = value[2]
         self.task_color = value[3]
-        self.task_tag_name = value[4]  # tag是组件的标识符
-        self.task_text_color = value[5]
+        self.task_tag_name = value[4]
         self.task_text_color = value[5]
 
+        if int(self.task_countdown_text) < 0:
+            status_text = "已过期"
+            countdown_display = "0天"
+        elif int(self.task_countdown_text) == 0:
+            status_text = "今天"
+            countdown_display = "0天"
+        elif int(self.task_countdown_text) <= 3:
+            status_text = "即将到来"
+            countdown_display = self.task_countdown_text + "天"
+        else:
+            status_text = ""
+            countdown_display = self.task_countdown_text + "天"
+
+        item_padding = 8
+        item_x = self.task_margin_x + item_padding
+        item_y = self.task_y + item_padding
+        item_width = self.task_width - item_padding * 2
+        item_height = self.task_height - item_padding * 2
+
         self.__round_rectangle(
-            self.task_margin_x,
-            self.task_y,
-            self.task_margin_x + self.task_width,
-            self.task_y + self.task_height,
+            item_x,
+            item_y,
+            item_x + item_width,
+            item_y + item_height,
             radius=self.task_radius,
             fill=self.task_color,
             tag=(self.task_tag_name))
 
+        title_x = item_x + item_width / 30
+        title_y = item_y + item_height / 8
+
         self.canvas.create_text(
-            self.task_margin_x + self.task_width / 25,
-            self.task_y + self.task_height / 9,
+            title_x,
+            title_y,
             text=self.task_main_text,
-            font=('microsoft yahei', self.title_scale, 'normal'),
+            font=('microsoft yahei', self.title_scale, 'bold'),
             fill=self.task_text_color,
             anchor="nw",
             justify=LEFT,
             tag=(self.task_tag_name))
 
+        date_x = item_x + item_width / 30
+        date_y = item_y + item_height * 3 / 4
+
         self.canvas.create_text(
-            self.task_margin_x + self.task_width / 25,
-            self.task_y + self.task_height * 7 / 8,
-            text=self.task_time_text,
+            date_x,
+            date_y,
+            text="截止: " + self.task_time_text,
             font=('Times', self.time_scale, 'normal'),
             fill=self.task_text_color,
             anchor="sw",
             justify=LEFT,
             tag=(self.task_tag_name))
 
+        countdown_x = item_x + item_width - item_width / 15
+        countdown_y = item_y + item_height / 2
+
         self.canvas.create_text(
-            self.task_margin_x + self.task_width - self.task_width / 20,
-            self.task_y + self.task_height / 2,
-            text=self.task_countdown_text + "天",
+            countdown_x,
+            countdown_y,
+            text=countdown_display,
             font=('microsoft yahei', self.count_scale, 'bold'),
             fill=self.task_text_color,
-            anchor="e",  # 以右侧为毛点
+            anchor="e",
             justify=RIGHT,
             tag=(self.task_tag_name))
 
-        # 添加绑定函数
+        if status_text:
+            status_label = self.task_tag_name + "_status"
+            if int(self.task_countdown_text) < 0:
+                status_color = "#FF6B6B"
+            elif int(self.task_countdown_text) <= 3:
+                status_color = "#FFD93D"
+            else:
+                status_color = "#6BCB77"
+
+            self.canvas.create_text(
+                countdown_x,
+                item_y + item_height / 5,
+                text=status_text,
+                font=('microsoft yahei', int(self.title_scale * 0.8), 'italic'),
+                fill=status_color,
+                anchor="e",
+                justify=RIGHT,
+                tag=(self.task_tag_name, status_label))
+
         self.canvas.tag_bind(
             self.task_tag_name,
             '<Double-Button-1>',
@@ -460,7 +505,6 @@ class Tasks:
             self.task_tag_name,
             '<Button-3>',
             func=self.__handler(self.__right_click, task_tag_name=self.task_tag_name))
-        # self.canvas.unbind('<Button-3>')
 
     def __right_click(self, event, task_tag_name):
         self.tile_queue.put(("set_tag_name", task_tag_name))
@@ -510,9 +554,9 @@ class Tasks:
 
         self.tasks_border_color = "#" + str(hex(self.tasks_border))[-1] * 6
 
-        self.task_width = self.task_geometry[0]  # 高度，宽度，是否圆角
+        self.task_width = self.task_geometry[0]
         self.task_height = self.task_geometry[1]
-        self.task_margin_x = self.task_geometry[2]  # x左右边距，y上下边距
+        self.task_margin_x = self.task_geometry[2]
         self.task_margin_y = self.task_geometry[3]
 
         self.canvas.config(highlightbackground=self.windows_border_color)
@@ -522,30 +566,47 @@ class Tasks:
 
         self.task_y = self.task_margin_y
 
-        # print("数据库中的tile_geometry：", self.tile_geometry)
+        all_tasks = list(sorted(self.mydb_dict.itervalues(), key=self.__get_int_day))
+        total_tasks = len(all_tasks)
 
-        # 没有任务项目时的大小
-        self.pre_window_root.geometry("%dx%d+%d+%d" % (self.task_width + self.task_margin_x * 2,
-                                                       self.task_y + self.task_height + self.task_margin_y,
-                                                       self.tile_geometry[2],
-                                                       self.tile_geometry[3]))
-
-        # print("没有任务项目时的tile_geometry：", (self.task_width + self.task_margin_x * 2,
-        #                                  self.task_y + self.task_height + self.task_margin_y,
-        #                                  self.tile_geometry[2],
-        #                                  self.tile_geometry[3]))
-
-        for value in sorted(self.mydb_dict.itervalues(), key=self.__get_int_day):
-            self.__add_task(value)
-
-            self.task_y = self.task_y + self.task_height + self.task_margin_y  # 更新新添加的高度
-
+        if total_tasks == 0:
             self.pre_window_root.geometry("%dx%d+%d+%d" % (self.task_width + self.task_margin_x * 2,
-                                                           self.task_y,
+                                                           self.task_y + self.task_height + self.task_margin_y,
                                                            self.tile_geometry[2],
                                                            self.tile_geometry[3]))
+
+            center_x = (self.task_width + self.task_margin_x * 2) / 2
+            center_y = (self.task_height + self.task_margin_y * 2) / 2
+
+            self.canvas.create_text(
+                center_x,
+                center_y - 15,
+                text="暂无倒计时",
+                font=('microsoft yahei', int(self.title_scale * 1.2), 'normal'),
+                fill="#888888",
+                anchor="center"
+            )
+            self.canvas.create_text(
+                center_x,
+                center_y + 15,
+                text="右键点击新建日程",
+                font=('microsoft yahei', int(self.title_scale * 0.8), 'normal'),
+                fill="#666666",
+                anchor="center"
+            )
+        else:
+            for task_index, value in enumerate(all_tasks):
+                self.__add_task(value, task_index, total_tasks)
+
+                self.task_y = self.task_y + self.task_height + self.task_margin_y
+
+                self.pre_window_root.geometry("%dx%d+%d+%d" % (self.task_width + self.task_margin_x * 2,
+                                                               self.task_y,
+                                                               self.tile_geometry[2],
+                                                               self.tile_geometry[3]))
+
         self.mysetting_dict["tile_geometry"] = [(self.task_width + self.task_margin_x * 2,
-                                                self.task_y,
+                                                self.task_y if total_tasks > 0 else self.task_y + self.task_height + self.task_margin_y,
                                                 self.tile_geometry[2],
                                                 self.tile_geometry[3])]
 
